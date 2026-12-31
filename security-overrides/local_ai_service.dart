@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:llamadart/llamadart.dart';
@@ -8,9 +9,10 @@ class LocalAiService extends ChangeNotifier {
   LocalAiService._();
   static final instance = LocalAiService._();
   static const modelLabel = 'Qwen3 4B Q4_K_M';
-  static const modelUrl = 'https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf';
+  static const modelUrl = 'https://huggingface.co/ggml-org/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf';
   static const fileName = 'Qwen3-4B-Q4_K_M.gguf';
   static const minBytes = 2400000000;
+  static const modelSha256 = 'ab27b9bfa375a178d6cba48f3ad892b94b7739659dcc7aae8058ce0ffed6b328';
   LlamaEngine? _engine;
   final _client = http.Client();
   bool _loading = false;
@@ -29,7 +31,11 @@ class LocalAiService extends ChangeNotifier {
     return File('${dir.path}/$fileName');
   }
 
-  Future<bool> _valid(File f) async => await f.exists() && await f.length() >= minBytes;
+  Future<bool> _valid(File f) async {
+    if (!await f.exists() || await f.length() < minBytes) return false;
+    final digest = await sha256.bind(f.openRead()).first;
+    return digest.toString() == modelSha256;
+  }
 
   Future<void> restoreIfInstalled() async {
     if (isReady || _loading) return;
