@@ -8,7 +8,7 @@ on:
 # A newer run on this branch supersedes an older, possibly stuck run.
 concurrency:
   group: jarvis-security-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
