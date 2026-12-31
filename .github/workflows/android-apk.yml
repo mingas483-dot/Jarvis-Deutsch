@@ -1,4 +1,3 @@
-
 name: Build JARVIS APK
 
 on:
@@ -12,6 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -30,17 +30,17 @@ jobs:
         with:
           channel: stable
 
-      - name: Install dependencies
-        working-directory: Jarvis-master
-        run: flutter pub get
-
-      - name: Upgrade Gradle
+      - name: Upgrade Android build versions
         working-directory: Jarvis-master/android
         run: |
           sed -i 's/9\.1\.0/9.3.1/g' gradle/wrapper/gradle-wrapper.properties
-          sed -i 's/9\.0\.1/9.1.1/g' settings.gradle
-          echo "Aktuelle Gradle-Version:"
+          sed -i 's/9\.0\.1/9.1.1/g' settings.gradle.kts
           cat gradle/wrapper/gradle-wrapper.properties
+          cat settings.gradle.kts
+
+      - name: Install dependencies
+        working-directory: Jarvis-master
+        run: flutter pub get
 
       - name: Build APK
         working-directory: Jarvis-master
