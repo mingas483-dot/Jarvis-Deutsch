@@ -105,9 +105,12 @@ replace_once(test, """      // Record dialogue turn
 
 
 # Task history contains user goals and may reveal private activity. Keep it
-# session-only; remove any legacy persisted task history during initialization.
-replace_once(e, "    final raw = prefs.getString(_historyKey);", "    final raw = prefs.getString(_historyKey);")
-replace_once(e, "    }\\n  }\\n\\n  Future<void> _persistHistory() async {", "    }\\n    historyEntries.clear();\\n    await prefs.remove(_historyKey);\\n  }\\n\\n  Future<void> _persistHistory() async {")
+# session-only; remove legacy persisted task history during initialization.
+replace_between(e, "    final raw = prefs.getString(_historyKey);", "  Future<void> _persistHistory() async {", """    historyEntries.clear();
+    await prefs.remove(_historyKey);
+  }
+
+""")
 replace_between(e, "  Future<void> _persistHistory() async {", "  Future<void> deleteHistoryEntry(String id) async {", """  Future<void> _persistHistory() async {
     // Task history is intentionally session-only under the privacy policy.
     final prefs = await SharedPreferences.getInstance();
@@ -116,11 +119,32 @@ replace_between(e, "  Future<void> _persistHistory() async {", "  Future<void> d
 
 """)
 
-# Persist the emergency latch before notifying integrations, so a process
-# interruption cannot silently lose the stop request.
-replace_once(e, "  void activateEmergencyStop() {", "  Future<void> activateEmergencyStop() async {")
-replace_once(e, "    onEmergencyStop?.call();\\n    SharedPreferences.getInstance().then((prefs) => prefs.setBool(_emergencyStopKey, true));", "    await (await SharedPreferences.getInstance()).setBool(_emergencyStopKey, true);\\n    onEmergencyStop?.call();")
-replace_once(e, "  void clearEmergencyStop() {", "  Future<void> clearEmergencyStop() async {")
-replace_once(e, "    SharedPreferences.getInstance().then((prefs) => prefs.setBool(_emergencyStopKey, false));", "    await (await SharedPreferences.getInstance()).setBool(_emergencyStopKey, false);")
+# Persist the emergency latch synchronously with respect to the async UI action.
+replace_between(e, "  void activateEmergencyStop() {", "  void clearEmergencyStop() {", """  Future<void> activateEmergencyStop() async {
+    _emergencyStopActive = true;
+    _cancelRequested = true;
+    await (await SharedPreferences.getInstance()).setBool(_emergencyStopKey, true);
+    onEmergencyStop?.call();
+    if (isPaused) state = ExecutorState.running;
+    _log(ChatMessage.system(
+      'NOT-AUS AKTIV: Automatisierte Geräteaktionen sind gesperrt.',
+    ));
+    notifyListeners();
+    _broadcastOverlay();
+  }
+
+""")
+replace_between(e, "  void clearEmergencyStop() {", "  bool _usedSkillReplay = false;", """  Future<void> clearEmergencyStop() async {
+    await (await SharedPreferences.getInstance()).setBool(_emergencyStopKey, false);
+    _emergencyStopActive = false;
+    _cancelRequested = false;
+    _log(ChatMessage.system(
+      'Not-Aus aufgehoben. Neue Aufgaben können wieder gestartet werden.',
+    ));
+    notifyListeners();
+    _broadcastOverlay();
+  }
+
+""")
 
 print("Security overlay applied.")
