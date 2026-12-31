@@ -346,3 +346,12 @@ replace_once("lib/main.dart",
 replace_once("test/widget_test.dart",
     "    await tester.tap(find.text('Systemanweisung senden'));",
     "    await tester.ensureVisible(find.text('Systemanweisung senden'));\n    await tester.pump();\n    await tester.tap(find.text('Systemanweisung senden'));")
+
+# Make the unrelated-setting regression test deterministic: trigger the
+# SettingsService listener directly, then scroll the actual save button into view.
+replace_once("test/widget_test.dart",
+    "    await tester.ensureVisible(find.text('Systemanweisung senden'));\n    await tester.pump();\n    await tester.tap(find.text('Systemanweisung senden'));",
+    "    await settings.setUseSystemPrompt(!settings.useSystemPrompt);\n    await tester.pump();")
+replace_once("test/widget_test.dart",
+    "    await tester.tap(find.text('Änderungen speichern'));",
+    "    final saveButton = find.ancestor(of: find.text('Änderungen speichern'), matching: find.byType(ElevatedButton));\n    await tester.ensureVisible(saveButton);\n    await tester.pumpAndSettle();\n    await tester.tap(saveButton);")
