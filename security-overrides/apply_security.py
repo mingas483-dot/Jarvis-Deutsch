@@ -245,9 +245,6 @@ replace_between("lib/services/telegram_service.dart",
     final isAuthorized =
         (owner.isNotEmpty && chatId == owner) || allowed.contains(chatId);
     if (!isAuthorized) return;
-
-    onCommand?.call(chatId, text.trim());
-  }
 """)
 replace_once("lib/services/settings_service.dart",
     "  /// Chat ids allowed to control the device. Empty = the first chat that\n  /// messages the bot becomes the owner (and is remembered).",
