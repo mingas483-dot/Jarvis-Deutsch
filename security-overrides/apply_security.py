@@ -320,5 +320,14 @@ replace_once("test/jarvis_features_test.dart",
     "expect(jarvisPrompt, contains('FORMALITY'));",
     "expect(jarvisPrompt, contains('ANREDE:'));")
 
+# UI labels in this repository are intentionally German. Keep the widget test
+# aligned with the actual settings screen labels rather than English placeholders.
+replace_once("test/widget_test.dart",
+    "await tester.tap(find.text('Send system prompt'));",
+    "await tester.tap(find.text('Systemanweisung senden'));")
+replace_once("test/widget_test.dart",
+    "await tester.tap(find.text('Save changes'));",
+    "await tester.tap(find.text('Änderungen speichern'));")
+
 print("Additional security and deterministic test hardening applied.")
 
