@@ -26,10 +26,10 @@ replace_between(
     memory,
     "    // 2. Load short-term history across sessions",
     "    notifyListeners();",
-    "    // Conversation transcripts are deliberately not persisted. Remove any\\n"
-    "    // legacy cross-session transcript so old automatic history is not retained.\\n"
-    "    _persistedHistory.clear();\\n"
-    "    await prefs.remove(_historyKey);\\n\\n",
+    "    // Conversation transcripts are deliberately not persisted. Remove any\n"
+    "    // legacy cross-session transcript so old automatic history is not retained.\n"
+    "    _persistedHistory.clear();\n"
+    "    await prefs.remove(_historyKey);\n\n",
 )
 replace_between(
     memory,
@@ -53,7 +53,7 @@ replace_between(
   Future<void> extractAndSaveImplicitFacts(String text) async {
     final trimmed = text.trim();
     final match = RegExp(
-      r'^(?:jarvis[, ]*)?(?:bitte\\s+)?(?:merke dir|merk dir|speichere|halte fest|remember(?: that)?|save this|store this)\\s*[:,-]?\\s*(.+)$',
+      r'^(?:jarvis[, ]*)?(?:bitte\s+)?(?:merke dir|merk dir|speichere|halte fest|remember(?: that)?|save this|store this)\s*[:,-]?\s*(.+)$',
       caseSensitive: false,
     ).firstMatch(trimmed);
     final fact = match?.group(1)?.trim();
@@ -81,41 +81,41 @@ replace_once(
 
 executor = "lib/services/task_executor.dart"
 replace_once(executor, "  static const _historyKey = 'task_history_v1';",
-             "  static const _historyKey = 'task_history_v1';\\n  static const _emergencyStopKey = 'jarvis_emergency_stop_active_v1';")
-replace_once(executor, "    _emergencyStopActive = true;\\n    _cancelRequested = true;",
-             "    _emergencyStopActive = true;\\n    _cancelRequested = true;\\n"
+             "  static const _historyKey = 'task_history_v1';\n  static const _emergencyStopKey = 'jarvis_emergency_stop_active_v1';")
+replace_once(executor, "    _emergencyStopActive = true;\n    _cancelRequested = true;",
+             "    _emergencyStopActive = true;\n    _cancelRequested = true;\n"
              "    SharedPreferences.getInstance().then((prefs) => prefs.setBool(_emergencyStopKey, true));")
-replace_once(executor, "    _emergencyStopActive = false;\\n    _cancelRequested = false;",
-             "    _emergencyStopActive = false;\\n    _cancelRequested = false;\\n"
+replace_once(executor, "    _emergencyStopActive = false;\n    _cancelRequested = false;",
+             "    _emergencyStopActive = false;\n    _cancelRequested = false;\n"
              "    SharedPreferences.getInstance().then((prefs) => prefs.setBool(_emergencyStopKey, false));")
-replace_once(executor, "    final prefs = await SharedPreferences.getInstance();\\n    final raw = prefs.getString(_historyKey);",
-             "    final prefs = await SharedPreferences.getInstance();\\n"
-             "    _emergencyStopActive = prefs.getBool(_emergencyStopKey) ?? false;\\n"
-             "    if (_emergencyStopActive) {\\n"
-             "      _cancelRequested = true;\\n"
-             "      _log(ChatMessage.system('NOT-AUS nach Neustart weiterhin aktiv. Manuelle Sicherheitsfreigabe erforderlich.'));\\n"
-             "    }\\n"
+replace_once(executor, "    final prefs = await SharedPreferences.getInstance();\n    final raw = prefs.getString(_historyKey);",
+             "    final prefs = await SharedPreferences.getInstance();\n"
+             "    _emergencyStopActive = prefs.getBool(_emergencyStopKey) ?? false;\n"
+             "    if (_emergencyStopActive) {\n"
+             "      _cancelRequested = true;\n"
+             "      _log(ChatMessage.system('NOT-AUS nach Neustart weiterhin aktiv. Manuelle Sicherheitsfreigabe erforderlich.'));\n"
+             "    }\n"
              "    final raw = prefs.getString(_historyKey);")
-replace_once(executor, "  void resume() {\\n    if (state == ExecutorState.paused) {",
-             "  void resume() {\\n    if (_emergencyStopActive || _cancelRequested) return;\\n"
+replace_once(executor, "  void resume() {\n    if (state == ExecutorState.paused) {",
+             "  void resume() {\n    if (_emergencyStopActive || _cancelRequested) return;\n"
              "    if (state == ExecutorState.paused) {")
 replace_once(executor, "    if (message.isEmpty || isBusy || _chatBusy) return;",
              "    if (_emergencyStopActive || message.isEmpty || isBusy || _chatBusy) return;")
 
 telegram = "lib/services/telegram_service.dart"
 replace_once(telegram, "import 'settings_service.dart';",
-             "import 'settings_service.dart';\\nimport 'task_executor.dart';")
+             "import 'settings_service.dart';\nimport 'task_executor.dart';")
 replace_once(telegram, "  final http.Client _client = http.Client();",
              "  http.Client _client = http.Client();")
-replace_once(telegram, "    if (_running) return;\\n    if (_token.isEmpty) return;",
-             "    if (_running) return;\\n"
-             "    if (TaskExecutor.instance.isEmergencyStopActive) return;\\n"
+replace_once(telegram, "    if (_running) return;\n    if (_token.isEmpty) return;",
+             "    if (_running) return;\n"
+             "    if (TaskExecutor.instance.isEmergencyStopActive) return;\n"
              "    if (_token.isEmpty) return;")
-replace_once(telegram, "  void stop() {\\n    _running = false;\\n    notifyListeners();\\n  }",
-             "  void stop() {\\n    _running = false;\\n"
-             "    // Close in-flight requests and prepare a fresh client for a later restart.\\n"
-             "    _client.close();\\n    _client = http.Client();\\n"
-             "    notifyListeners();\\n  }")
+replace_once(telegram, "  void stop() {\n    _running = false;\n    notifyListeners();\n  }",
+             "  void stop() {\n    _running = false;\n"
+             "    // Close in-flight requests and prepare a fresh client for a later restart.\n"
+             "    _client.close();\n    _client = http.Client();\n"
+             "    notifyListeners();\n  }")
 replace_once(telegram, "    while (_running) {",
              "    while (_running && !TaskExecutor.instance.isEmergencyStopActive) {")
 replace_once(telegram, "    if (update is! Map) return;",
