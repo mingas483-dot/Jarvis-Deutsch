@@ -258,7 +258,6 @@ edit("lib/widgets/jarvis_hud_widget.dart", "'LISTENING // TAP TO FINISH'", "'HÖ
 edit("lib/widgets/jarvis_hud_widget.dart", "'COMPUTING RESPONSE...'", "'ANTWORT WIRD ERSTELLT...'")
 edit("lib/widgets/jarvis_hud_widget.dart", "'TAP SCREEN TO COMMUNICATE'", "'ZUM SPRECHEN BILDSCHIRM ANTIPPEN'")
 edit("lib/widgets/jarvis_hud_widget.dart", "'TASK IN PROGRESS'", "'AUFGABE LÄUFT'")
-edit("lib/widgets/settings/settings_screen.dart", "'Model Provider Preset'", "'KI-Anbieter-Voreinstellung'")
 edit("lib/screens/settings/settings_screen.dart", "'Max Response Tokens'", "'Maximale Antwort-Tokens'")
 edit("lib/screens/settings/settings_screen.dart", "'Hands-Free Receptors'", "'Freihändiges Zuhören'")
 edit("lib/screens/settings/settings_screen.dart", "'Tap to Talk'", "'Zum Sprechen antippen'")
