@@ -193,3 +193,135 @@ replace_once("test/widget_test.dart",
     "expect(settings.jarvisNeuralVoice, 'de-DE-KatjaNeural');")
 
 print("Security overlay applied.");
+
+
+# --- Additional hardening: emergency mode, trusted remote control and tests ---
+# Emergency mode must also stop microphone wake-word capture and proactive polling.
+replace_once("lib/main.dart",
+    "  if (settings.jarvisAlwaysOn) {\n    JarvisService.instance.ensureAlwaysOnRunning();\n  }",
+    "  if (settings.jarvisAlwaysOn && !executor.isEmergencyStopActive) {\n    JarvisService.instance.ensureAlwaysOnRunning();\n  }")
+replace_once("lib/main.dart",
+    "  executor.onEmergencyStop = telegram.stop;",
+    """  executor.onEmergencyStop = () {
+    telegram.stop();
+    JarvisService.instance.stopAlwaysOn();
+    ProactiveAgentService.instance.stopProactiveMonitor();
+  };""")
+replace_once("lib/main.dart",
+    "import 'services/jarvis_service.dart';",
+    "import 'services/jarvis_service.dart';\nimport 'services/proactive_agent_service.dart';")
+
+# Central voice gates: every entry point is denied while the persistent stop latch is set.
+replace_once("lib/services/jarvis_service.dart",
+    "  void ensureAlwaysOnRunning() {\n    if (!SettingsService.instance.jarvisAlwaysOn) return;",
+    "  void ensureAlwaysOnRunning() {\n    if (TaskExecutor.instance.isEmergencyStopActive) return;\n    if (!SettingsService.instance.jarvisAlwaysOn) return;")
+replace_once("lib/services/jarvis_service.dart",
+    "  void onEnterJarvisMode() {\n    _isInJarvisMode = true;",
+    "  void onEnterJarvisMode() {\n    if (TaskExecutor.instance.isEmergencyStopActive) {\n      stopAlwaysOn();\n      return;\n    }\n    _isInJarvisMode = true;")
+replace_once("lib/services/jarvis_service.dart",
+    "  Future<bool> startListening({bool manual = false}) async {\n    await _voice.stopSpeaking();",
+    "  Future<bool> startListening({bool manual = false}) async {\n    if (TaskExecutor.instance.isEmergencyStopActive) {\n      await _voice.stopListening();\n      return false;\n    }\n    await _voice.stopSpeaking();")
+replace_once("lib/services/jarvis_service.dart",
+    "    unawaited(ProactiveAgentService.instance.evaluateProactiveNeeds());\n    ProactiveAgentService.instance.startProactiveMonitor();",
+    "    if (!TaskExecutor.instance.isEmergencyStopActive) {\n      unawaited(ProactiveAgentService.instance.evaluateProactiveNeeds());\n      ProactiveAgentService.instance.startProactiveMonitor();\n    }")
+
+# Proactive network/context work is suspended during emergency mode.
+replace_once("lib/services/proactive_agent_service.dart",
+    "import 'settings_service.dart';",
+    "import 'settings_service.dart';\nimport 'task_executor.dart';")
+replace_once("lib/services/proactive_agent_service.dart",
+    "  Future<ProactiveSuggestion?> evaluateProactiveNeeds({DateTime? nowOverride}) async {\n    final now = nowOverride ?? DateTime.now();",
+    "  Future<ProactiveSuggestion?> evaluateProactiveNeeds({DateTime? nowOverride}) async {\n    if (TaskExecutor.instance.isEmergencyStopActive) return null;\n    final now = nowOverride ?? DateTime.now();")
+replace_once("lib/services/proactive_agent_service.dart",
+    "  void startProactiveMonitor({Duration interval = const Duration(seconds: 45)}) {\n    _monitorTimer?.cancel();",
+    "  void startProactiveMonitor({Duration interval = const Duration(seconds: 45)}) {\n    if (TaskExecutor.instance.isEmergencyStopActive) return;\n    _monitorTimer?.cancel();")
+
+# Never trust an arbitrary first Telegram contact as the device owner.
+replace_between("lib/services/telegram_service.dart",
+    "    // First contact becomes the owner when no allow-list is configured.",
+    "    onCommand?.call(chatId, text.trim());",
+    """    // Remote control is disabled until the owner or allow-list is configured
+    // locally. Never pair the first arbitrary Telegram sender automatically.
+    final isAuthorized =
+        (owner.isNotEmpty && chatId == owner) || allowed.contains(chatId);
+    if (!isAuthorized) return;
+
+    onCommand?.call(chatId, text.trim());
+  }
+""")
+replace_once("lib/services/settings_service.dart",
+    "  /// Chat ids allowed to control the device. Empty = the first chat that\n  /// messages the bot becomes the owner (and is remembered).",
+    "  /// Chat ids allowed to control the device. Empty means remote control is disabled.")
+# Strengthen the concrete UI action classifier. The callback remains one-shot and
+# missing approval UI continues to deny the action.
+replace_once("lib/services/task_executor.dart",
+    """      'password', 'passwort', 'kennwort', 'pin', 'passcode', 'token',
+      'api key', 'secret', 'zugangscode', 'banking', 'credit card',
+      'kreditkarte', 'cvv', 'security code', 'wiederherstellungscode',
+    ];""",
+    """      'password', 'passwort', 'kennwort', 'pin', 'passcode', 'token',
+      'api key', 'secret', 'zugangscode', 'banking', 'credit card',
+      'kreditkarte', 'cvv', 'security code', 'wiederherstellungscode',
+      'email', 'e-mail', 'phone', 'telefon', 'address', 'adresse',
+      'date of birth', 'geburtsdatum', 'personal data', 'personenbezogen',
+      'medical', 'medizin', 'health', 'gesundheit', 'contacts', 'kontakte',
+      'location', 'standort', 'identity', 'identität', 'passport', 'ausweis',
+    ];""")
+replace_once("lib/services/task_executor.dart",
+    """      'publish', 'share', 'teilen', 'call', 'anrufen',
+    ];""",
+    """      'publish', 'share', 'teilen', 'call', 'anrufen',
+      'allow', 'zulassen', 'grant', 'gewähren', 'permission', 'berechtigung',
+      'camera', 'kamera', 'microphone', 'mikrofon', 'location', 'standort',
+      'contacts', 'kontakte', 'accessibility', 'bedienungshilfe',
+      'upload', 'hochladen', 'export', 'download', 'herunterladen',
+      'login', 'log in', 'sign in', 'anmelden', 'authorize', 'autorisieren',
+      'connect account', 'konto verbinden', 'enable', 'aktivieren',
+      'disable', 'deaktivieren', 'security', 'sicherheit', 'privacy',
+      'datenschutz', 'two-factor', '2fa', 'mfa', 'recovery code',
+      'wiederherstellungscode', 'profile', 'profil', 'account', 'konto',
+    ];""")
+
+# Deterministic platform mocks for widget tests; no native Android plugins run in CI.
+replace_once("test/widget_test.dart",
+    "import 'package:flutter/material.dart';",
+    "import 'package:flutter/material.dart';\nimport 'package:flutter/services.dart';")
+replace_once("test/widget_test.dart",
+    "void main() {\n  group('TaskStep parsing', () {",
+    """void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
+      (call) async => null,
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('com.privateagent/accessibility'),
+      (call) async {
+        if (call.method == 'isServiceEnabled') return false;
+        if (call.method == 'dumpScreen') return <dynamic>[];
+        return null;
+      },
+    );
+  });
+
+  group('TaskStep parsing', () {""")
+# Replace unbounded settle waits in UI tests with deterministic frame pumping.
+replace_first("test/widget_test.dart",
+    "await tester.pumpAndSettle();",
+    "await tester.pump();\n    await tester.pump(const Duration(milliseconds: 350));")
+while True:
+    p = ROOT / "test/widget_test.dart"
+    s = p.read_text()
+    if "await tester.pumpAndSettle();" not in s: break
+    p.write_text(s.replace("await tester.pumpAndSettle();",
+                           "await tester.pump();\n    await tester.pump(const Duration(milliseconds: 350));", 1))
+replace_once("test/jarvis_features_test.dart",
+    "expect(jarvisPrompt, contains('FORMALITY'));",
+    "expect(jarvisPrompt, contains('ANREDE:'));")
+
+print("Additional security and deterministic test hardening applied.")
