@@ -103,4 +103,25 @@ replace_once(test, """      // Record dialogue turn
       expect(memory.facts.any((f) => f.fact.contains('Real Madrid')), isTrue);
 """)
 
+
+# Task history contains user goals and may reveal private activity. Keep it
+# session-only; remove any legacy persisted task history during initialization.
+replace_between(e, "    final raw = prefs.getString(_historyKey);", "  }\\n\\n  Future<void> _persistHistory() async {", """    historyEntries.clear();
+    await prefs.remove(_historyKey);
+""")
+replace_between(e, "  Future<void> _persistHistory() async {", "  Future<void> deleteHistoryEntry(String id) async {", """  Future<void> _persistHistory() async {
+    // Task history is intentionally session-only under the privacy policy.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_historyKey);
+  }
+
+""")
+
+# Persist the emergency latch before notifying integrations, so a process
+# interruption cannot silently lose the stop request.
+replace_once(e, "  void activateEmergencyStop() {", "  Future<void> activateEmergencyStop() async {")
+replace_once(e, "    onEmergencyStop?.call();\\n    SharedPreferences.getInstance().then((prefs) => prefs.setBool(_emergencyStopKey, true));", "    await (await SharedPreferences.getInstance()).setBool(_emergencyStopKey, true);\\n    onEmergencyStop?.call();")
+replace_once(e, "  void clearEmergencyStop() {", "  Future<void> clearEmergencyStop() async {")
+replace_once(e, "    SharedPreferences.getInstance().then((prefs) => prefs.setBool(_emergencyStopKey, false));", "    await (await SharedPreferences.getInstance()).setBool(_emergencyStopKey, false);")
+
 print("Security overlay applied.")
