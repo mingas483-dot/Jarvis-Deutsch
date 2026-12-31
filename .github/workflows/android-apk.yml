@@ -5,12 +5,18 @@ on:
   push:
     branches: [main, master, 'security/**']
 
+# A newer run on this branch supersedes an older, possibly stuck run.
+concurrency:
+  group: jarvis-security-build-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     steps:
       - name: Checkout
@@ -47,7 +53,18 @@ jobs:
 
       - name: Run automated tests
         working-directory: Jarvis-master
-        run: flutter test
+        timeout-minutes: 7
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=30s 5m flutter test --reporter expanded 2>&1 | tee ../flutter-test.log
+
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-TEST-LOGS
+          path: flutter-test.log
+          if-no-files-found: warn
 
       - name: Build APK
         working-directory: Jarvis-master
