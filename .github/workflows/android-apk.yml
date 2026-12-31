@@ -36,8 +36,10 @@ jobs:
 
       - name: Upgrade Gradle
         working-directory: Jarvis-master/android
-        run: sed -i 's/9\.1\.0/9.3.1/g' gradle/wrapper/gradle-wrapper.properties
-             cat gradle/wrapper/gradle-wrapper.properties
+        run: |
+          sed -i 's/9\.1\.0/9.3.1/g' gradle/wrapper/gradle-wrapper.properties
+          echo "Aktuelle Gradle-Version:"
+          cat gradle/wrapper/gradle-wrapper.properties
 
       - name: Build APK
         working-directory: Jav
