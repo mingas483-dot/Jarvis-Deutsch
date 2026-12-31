@@ -71,7 +71,18 @@ replace_once(e, "  static const _historyKey = 'task_history_v1';", "  static con
 replace_once(e, "    _emergencyStopActive = true;\n    _cancelRequested = true;", "    _emergencyStopActive = true;\n    _cancelRequested = true;\n    SharedPreferences.getInstance().then((prefs) => prefs.setBool(_emergencyStopKey, true));")
 replace_once(e, "  void Function(String chatId, TaskHistoryEntry entry)? onTaskFinished;", "  void Function(String chatId, TaskHistoryEntry entry)? onTaskFinished;\n  void Function()? onEmergencyStop;")
 replace_once(e, "    _cancelRequested = true;\n    SharedPreferences.getInstance().then((prefs) => prefs.setBool(_emergencyStopKey, true));", "    _cancelRequested = true;\n    onEmergencyStop?.call();\n    SharedPreferences.getInstance().then((prefs) => prefs.setBool(_emergencyStopKey, true));")
-replace_once("lib/main.dart", "  final telegram = TelegramService.instance;\n", "  final telegram = TelegramService.instance;\n  executor.onEmergencyStop = telegram.stop;\n")
+replace_once("lib/main.dart",
+    "  final telegram = TelegramService.instance;\n",
+    """  final telegram = TelegramService.instance;
+  executor.onEmergencyStop = () {
+    telegram.stop();
+    JarvisService.instance.stopAlwaysOn();
+    ProactiveAgentService.instance.stopProactiveMonitor();
+  };
+""")
+replace_once("lib/main.dart",
+    "import 'services/jarvis_service.dart';",
+    "import 'services/jarvis_service.dart';\nimport 'services/proactive_agent_service.dart';")
 replace_once(e, "    _emergencyStopActive = false;\n    _cancelRequested = false;", "    _emergencyStopActive = false;\n    _cancelRequested = false;\n    SharedPreferences.getInstance().then((prefs) => prefs.setBool(_emergencyStopKey, false));")
 replace_once(e, "    final prefs = await SharedPreferences.getInstance();\n    final raw = prefs.getString(_historyKey);", "    final prefs = await SharedPreferences.getInstance();\n    _emergencyStopActive = prefs.getBool(_emergencyStopKey) ?? false;\n    if (_emergencyStopActive) {\n      _cancelRequested = true;\n      _log(ChatMessage.system('NOT-AUS nach Neustart weiterhin aktiv. Manuelle Sicherheitsfreigabe erforderlich.'));\n    }\n    final raw = prefs.getString(_historyKey);")
 replace_once(e, "  void resume() {\n    if (state == ExecutorState.paused) {", "  void resume() {\n    if (_emergencyStopActive || _cancelRequested) return;\n    if (state == ExecutorState.paused) {")
