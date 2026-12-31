@@ -42,7 +42,7 @@ jobs:
           cat gradle/wrapper/gradle-wrapper.properties
 
       - name: Build APK
-        working-directory: Jav
+        working-directory: Jarvis-master
         run: flutter build apk --release
 
       - name: Upload APK
