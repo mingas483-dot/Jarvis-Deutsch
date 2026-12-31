@@ -331,3 +331,18 @@ replace_once("test/widget_test.dart",
 
 print("Additional security and deterministic test hardening applied.")
 
+
+
+# --- Emergency stop completion: disarm all local capture/gesture entry points ---
+# The emergency stop must stop microphone capture and air-gesture sensors as
+# well as Telegram and proactive polling. This is app-scoped; it does not claim
+# to disable Android's entire network interface.
+replace_once("lib/main.dart",
+    "import 'services/jarvis_service.dart';",
+    "import 'services/jarvis_service.dart';\\nimport 'services/air_gesture_service.dart';")
+replace_once("lib/main.dart",
+    "    ProactiveAgentService.instance.stopProactiveMonitor();",
+    "    ProactiveAgentService.instance.stopProactiveMonitor();\\n    unawaited(AirGestureService.instance.stop());")
+replace_once("test/widget_test.dart",
+    "    await tester.tap(find.text('Systemanweisung senden'));",
+    "    await tester.ensureVisible(find.text('Systemanweisung senden'));\\n    await tester.pump();\\n    await tester.tap(find.text('Systemanweisung senden'));")
