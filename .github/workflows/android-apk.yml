@@ -45,6 +45,10 @@ jobs:
         working-directory: Jarvis-master
         run: flutter pub get
 
+      - name: Run automated tests
+        working-directory: Jarvis-master
+        run: flutter test
+
       - name: Build APK
         working-directory: Jarvis-master
         run: flutter build apk --release
