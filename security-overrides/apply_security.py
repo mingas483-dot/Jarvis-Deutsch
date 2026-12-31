@@ -10,6 +10,13 @@ def replace_once(rel, old, new):
         raise SystemExit(f"{rel}: expected one match, got {n}")
     p.write_text(s.replace(old, new, 1))
 
+def replace_first(rel, old, new):
+    p = ROOT / rel
+    s = p.read_text()
+    if old not in s:
+        raise SystemExit(f"{rel}: patch text not found")
+    p.write_text(s.replace(old, new, 1))
+
 def replace_between(rel, start, end, replacement):
     p = ROOT / rel
     s = p.read_text()
@@ -77,8 +84,8 @@ replace_once(t, "    if (_running) return;\n    if (_token.isEmpty) return;", " 
 replace_once(t, "  void stop() {\n    _running = false;\n    notifyListeners();\n  }", "  void stop() {\n    _running = false;\n    // Close in-flight requests and prepare a fresh client for explicit restart.\n    _client.close();\n    _client = http.Client();\n    notifyListeners();\n  }")
 replace_once(t, "    while (_running) {", "    while (_running && !TaskExecutor.instance.isEmergencyStopActive) {")
 replace_once(t, "    if (update is! Map) return;", "    if (TaskExecutor.instance.isEmergencyStopActive || update is! Map) return;")
-replace_once(t, "    if (_token.isEmpty) return false;", "    if (TaskExecutor.instance.isEmergencyStopActive || _token.isEmpty) return false;")
-replace_once(t, "    if (_token.isEmpty) return false;", "    if (TaskExecutor.instance.isEmergencyStopActive || _token.isEmpty) return false;")
+replace_first(t, "    if (_token.isEmpty) return false;", "    if (TaskExecutor.instance.isEmergencyStopActive || _token.isEmpty) return false;")
+replace_first(t, "    if (_token.isEmpty) return false;", "    if (TaskExecutor.instance.isEmergencyStopActive || _token.isEmpty) return false;")
 
 test = "test/jarvis_features_test.dart"
 replace_once(test, """      // Record dialogue turn
