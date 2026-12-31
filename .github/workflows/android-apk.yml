@@ -47,6 +47,21 @@ jobs:
       - name: Apply privacy and emergency-stop hardening
         run: python3 security-overrides/apply_security.py
 
+      # Upload the patched source even when tests fail, so failures can be
+      # diagnosed from the exact code that was tested.
+      - name: Upload source snapshot for security review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-SOURCE-REVIEW
+          path: |
+            Jarvis-master/lib/
+            Jarvis-master/test/
+            Jarvis-master/pubspec.yaml
+            Jarvis-master/pubspec.lock
+            Jarvis-master/android/
+          if-no-files-found: warn
+
       - name: Install dependencies
         working-directory: Jarvis-master
         run: flutter pub get
@@ -69,17 +84,6 @@ jobs:
       - name: Build APK
         working-directory: Jarvis-master
         run: flutter build apk --release
-
-      - name: Upload source snapshot for security review
-        uses: actions/upload-artifact@v4
-        with:
-          name: JARVIS-SOURCE-REVIEW
-          path: |
-            Jarvis-master/lib/
-            Jarvis-master/test/
-            Jarvis-master/pubspec.yaml
-            Jarvis-master/pubspec.lock
-            Jarvis-master/android/
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
