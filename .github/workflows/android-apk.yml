@@ -3,7 +3,7 @@ name: Build JARVIS APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main, master, 'security/**']
 
 permissions:
   contents: read
@@ -45,6 +45,17 @@ jobs:
       - name: Build APK
         working-directory: Jarvis-master
         run: flutter build apk --release
+
+      - name: Upload source snapshot for security review
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-SOURCE-REVIEW
+          path: |
+            Jarvis-master/lib/
+            Jarvis-master/test/
+            Jarvis-master/pubspec.yaml
+            Jarvis-master/pubspec.lock
+            Jarvis-master/android/
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
