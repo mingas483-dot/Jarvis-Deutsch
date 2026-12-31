@@ -332,8 +332,8 @@ replace_once("lib/services/telegram_service.dart",
     if (allowed.isEmpty && owner.isEmpty) {
       await settings.setTelegramOwnerChatId(chatId);
       await sendMessage(chatId,
-          '👋 PrivateAgent paired with this chat. Send me any task, e.g.\\n'
-          '"Open YouTube and search for lofi music".\\n\\n'
+          '👋 PrivateAgent paired with this chat. Send me any task, e.g.\n'
+          '"Open YouTube and search for lofi music".\n\n'
           'Commands: /status /screenshot /cancel');
       return;
     }
@@ -356,12 +356,12 @@ replace_once("lib/main.dart",
   };""")
 replace_once("lib/main.dart",
     "import 'services/jarvis_service.dart';",
-    "import 'services/jarvis_service.dart';\\nimport 'services/proactive_agent_service.dart';")
+    "import 'services/jarvis_service.dart';\nimport 'services/proactive_agent_service.dart';")
 
 # All voice command entry points fail closed while emergency mode is latched.
 replace_once("lib/services/jarvis_service.dart",
-    "  Future<void> processCommand(String command) async {\\n    _wakeUp();",
-    "  Future<void> processCommand(String command) async {\\n    if (TaskExecutor.instance.isEmergencyStopActive) return;\\n    _wakeUp();")
+    "  Future<void> processCommand(String command) async {\n    _wakeUp();",
+    "  Future<void> processCommand(String command) async {\n    if (TaskExecutor.instance.isEmergencyStopActive) return;\n    _wakeUp();")
 
 # Correct the remaining language-specific test expectation.
 replace_once("test/jarvis_features_test.dart",
@@ -372,9 +372,9 @@ replace_once("test/jarvis_features_test.dart",
 # secure storage is unavailable. Mock only the native channel in widget tests.
 replace_once("test/widget_test.dart",
     "import 'package:flutter/material.dart';",
-    "import 'package:flutter/material.dart';\\nimport 'package:flutter/services.dart';")
+    "import 'package:flutter/material.dart';\nimport 'package:flutter/services.dart';")
 replace_once("test/widget_test.dart",
-    "void main() {\\n  group('TaskStep parsing', () {",
+    "void main() {\n  group('TaskStep parsing', () {",
     """void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() async {
