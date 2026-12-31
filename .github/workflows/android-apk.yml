@@ -3,7 +3,7 @@ name: Build JARVIS APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, master, 'security/**']
+    branches: [main, master, 'security/**', 'feature/**']
 
 # A newer run on this branch supersedes an older, possibly stuck run.
 concurrency:
@@ -52,6 +52,9 @@ jobs:
 
       - name: Apply audio and German fixes
         run: python3 security-overrides/apply_audio_german.py
+
+      - name: Apply on-device hybrid AI integration
+        run: python3 security-overrides/apply_hybrid_ai.py
 
       # Upload the patched source even when tests fail, so failures can be
       # diagnosed from the exact code that was tested.
