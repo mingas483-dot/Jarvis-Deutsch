@@ -106,9 +106,8 @@ replace_once(test, """      // Record dialogue turn
 
 # Task history contains user goals and may reveal private activity. Keep it
 # session-only; remove any legacy persisted task history during initialization.
-replace_between(e, "    final raw = prefs.getString(_historyKey);", "  }\\n\\n  Future<void> _persistHistory() async {", """    historyEntries.clear();
-    await prefs.remove(_historyKey);
-""")
+replace_once(e, "    final raw = prefs.getString(_historyKey);", "    final raw = prefs.getString(_historyKey);")
+replace_once(e, "    }\\n  }\\n\\n  Future<void> _persistHistory() async {", "    }\\n    historyEntries.clear();\\n    await prefs.remove(_historyKey);\\n  }\\n\\n  Future<void> _persistHistory() async {")
 replace_between(e, "  Future<void> _persistHistory() async {", "  Future<void> deleteHistoryEntry(String id) async {", """  Future<void> _persistHistory() async {
     // Task history is intentionally session-only under the privacy policy.
     final prefs = await SharedPreferences.getInstance();
