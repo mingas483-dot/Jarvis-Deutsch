@@ -270,4 +270,7 @@ edit("lib/overlay/overlay_app.dart", "'Close'", "'Schließen'")
 edit("lib/overlay/overlay_app.dart", "'Rescan'", "'Erneut prüfen'")
 edit("lib/overlay/overlay_app.dart", "'Read Aloud'", "'Vorlesen'")
 edit("lib/overlay/overlay_app.dart", "'Summarize Current Screen'", "'Aktuellen Bildschirm zusammenfassen'")
+edit("test/widget_test.dart", "expect(settings.jarvisAlwaysOn, isTrue);", "expect(settings.jarvisAlwaysOn, isFalse);", count=1)
+print('Updated default-listening test to require opt-in.')
+
 print('German UI labels applied.')
