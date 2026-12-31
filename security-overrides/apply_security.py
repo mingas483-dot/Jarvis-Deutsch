@@ -208,19 +208,7 @@ print("Security overlay applied.");
 
 # --- Additional hardening: emergency mode, trusted remote control and tests ---
 # Emergency mode must also stop microphone wake-word capture and proactive polling.
-replace_once("lib/main.dart",
-    "  if (settings.jarvisAlwaysOn) {\n    JarvisService.instance.ensureAlwaysOnRunning();\n  }",
-    "  if (settings.jarvisAlwaysOn && !executor.isEmergencyStopActive) {\n    JarvisService.instance.ensureAlwaysOnRunning();\n  }")
-replace_once("lib/main.dart",
-    "  executor.onEmergencyStop = telegram.stop;",
-    """  executor.onEmergencyStop = () {
-    telegram.stop();
-    JarvisService.instance.stopAlwaysOn();
-    ProactiveAgentService.instance.stopProactiveMonitor();
-  };""")
-replace_once("lib/main.dart",
-    "import 'services/jarvis_service.dart';",
-    "import 'services/jarvis_service.dart';\nimport 'services/proactive_agent_service.dart';")
+# main.dart emergency-stop wiring is applied once above; avoid duplicate replacements.
 
 # Central voice gates: every entry point is denied while the persistent stop latch is set.
 replace_once("lib/services/jarvis_service.dart",
