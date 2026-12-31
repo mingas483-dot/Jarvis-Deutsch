@@ -38,6 +38,9 @@ jobs:
           cat gradle/wrapper/gradle-wrapper.properties
           cat settings.gradle.kts
 
+      - name: Apply privacy and emergency-stop hardening
+        run: python3 security-overrides/apply_security.py
+
       - name: Install dependencies
         working-directory: Jarvis-master
         run: flutter pub get
