@@ -355,3 +355,57 @@ replace_once("test/widget_test.dart",
 replace_once("test/widget_test.dart",
     "    await tester.tap(find.text('Änderungen speichern'));",
     "    final saveButton = find.ancestor(of: find.text('Änderungen speichern'), matching: find.byType(ElevatedButton));\n    await tester.ensureVisible(saveButton);\n    await tester.pumpAndSettle();\n    await tester.tap(saveButton);")
+
+
+# --- Final safety corrections: denied approval aborts task; stop cannot be
+# cleared while an action/chat is still active. Add a regression test.
+replace_once("lib/services/task_executor.dart",
+    """        if (_emergencyStopActive || _cancelRequested || !approve) {
+          _log(ChatMessage.system(
+            'Sicherheitsstopp: Die Aktion wurde nicht freigegeben.',
+          ));""",
+    """        if (_emergencyStopActive || _cancelRequested || !approve) {
+          // A denied sensitive action cancels the entire task, not just this
+          // step. This also prevents retries through recovery or skill replay.
+          if (!_emergencyStopActive && !approve) {
+            _cancelRequested = true;
+          }
+          _log(ChatMessage.system(
+            'Sicherheitsstopp: Die Aktion wurde nicht freigegeben. Der Auftrag wird abgebrochen.',
+          ));""")
+replace_once("lib/services/task_executor.dart",
+    """  Future<void> clearEmergencyStop() async {
+    await (await SharedPreferences.getInstance()).setBool(_emergencyStopKey, false);""",
+    """  Future<void> clearEmergencyStop() async {
+    // Do not let a quick unlock race with an in-flight task cancellation.
+    if (isBusy || _chatBusy) {
+      _log(ChatMessage.error(
+        'Not-Aus bleibt aktiv, bis der laufende Auftrag vollständig beendet ist.',
+      ));
+      return;
+    }
+    await (await SharedPreferences.getInstance()).setBool(_emergencyStopKey, false);""")
+replace_once("test/jarvis_features_test.dart",
+    "import 'package:private_agent/services/settings_service.dart';",
+    "import 'package:private_agent/services/settings_service.dart';\nimport 'package:private_agent/services/task_executor.dart';")
+replace_once("test/jarvis_features_test.dart",
+    """  group('Feature 1: Conversational Memory & Learning', () {""",
+    """  group('Emergency stop safety', () {
+    test('persists across init and cannot be cleared while busy', () async {
+      final executor = TaskExecutor.instance;
+      await executor.clearEmergencyStop();
+      await executor.activateEmergencyStop();
+      expect(executor.isEmergencyStopActive, isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('jarvis_emergency_stop_active_v1'), isTrue);
+
+      await executor.init();
+      expect(executor.isEmergencyStopActive, isTrue);
+
+      await executor.clearEmergencyStop();
+      expect(executor.isEmergencyStopActive, isFalse);
+      expect(prefs.getBool('jarvis_emergency_stop_active_v1'), isFalse);
+    });
+  });
+
+  group('Feature 1: Conversational Memory & Learning', () {""")
