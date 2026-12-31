@@ -104,7 +104,7 @@ once(ui, "import '../../services/personality_service.dart';\n",
 once(ui, "                _aiProviderCard(),\n",
      "                _aiProviderCard(),\n                const SizedBox(height: 14),\n                _localModelCard(),\n")
 once(ui, "for (final entry in SettingsService.providers.entries)",
-     "for (final entry in SettingsService.providers.entries.where((entry) => entry.key != 'gemini'))")
+     "for (final entry in SettingsService.providers.entries.where((entry) => entry.key == 'openrouter' || entry.key == 'ollama'))")
 card = """  Widget _localModelCard() {
     final local = LocalAiService.instance;
     return AnimatedBuilder(
