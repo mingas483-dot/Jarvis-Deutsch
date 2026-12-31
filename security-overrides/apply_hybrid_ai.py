@@ -146,4 +146,12 @@ card = """  Widget _localModelCard() {
 
 """
 once(ui, "  Widget _aiProviderCard() {\n", card + "  Widget _aiProviderCard() {\n")
+# Keep the executive-greeting fixture on the same calendar day. A +2h
+# offset crosses midnight in late-night CI runs and makes the expected meeting
+# disappear from getTodayItems(), which intentionally filters to today only.
+test = "test/jarvis_features_test.dart"
+once(test,
+     "dateTime: DateTime.now().add(const Duration(hours: 2)),",
+     "dateTime: DateTime.now(), // Keep fixture on today, including late-night CI.\n")
+
 print("Hybrid-AI patch applied.")
